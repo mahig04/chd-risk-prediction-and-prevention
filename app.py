@@ -210,23 +210,26 @@ result = explainer.explain(patient)  # risk score + SHAP contributions for this 
 score = result["risk"]
 level, colour, band_rate = risk_level(score)
 
+
 with st.container(border=True):
     left, right = st.columns([1, 2])
     with left:
         st.caption("10-year risk level (this model)")
-        st.caption(f"Model score {score:.2f}. This is not a probability.")
-                # A low 10-year score can still come with habits or readings that need attention
-        needs_attention = [r for r in get_recommendations(patient) if r["id"] != "R11"]
-        if level == "Low" and needs_attention:
-            st.caption("Low 10-year score, but some inputs need attention (see Suggestions). "
-                       "Age strongly lowers a short-term score for young people, "
-                       "yet habits like smoking still matter over a lifetime.")
         st.markdown(f"# :{colour}[{level}]")
         st.caption(f"Model score {score:.2f}. This is not a probability.")
+        # A low 10-year score can still come with habits or readings that need attention
+        needs_attention = [r for r in get_recommendations(patient) if r["id"] != "R11"]
+        if level == "Low" and needs_attention:
+            note = "Low 10-year score, but some inputs need attention (see Suggestions)."
+            if age < 40:
+                note += (" Age strongly lowers a short-term score for young people, "
+                         "yet habits like smoking still matter over a lifetime.")
+            st.caption(note)
     with right:
         st.write(f"In the training data, about **{band_rate}%** of people in this score band "
                  "developed CHD within 10 years (cross-validated estimate).")
         show_figure(risk_meter(score))
+
 
 why, advice = st.columns(2)
 with why:
@@ -242,3 +245,5 @@ with advice:
 
 st.divider()
 st.caption(DISCLAIMER + " Based on single readings and a research dataset (Framingham, Kaggle copy).")
+
+
